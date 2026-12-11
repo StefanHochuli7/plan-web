@@ -6,5 +6,5 @@ window.PLAN_CONFIG = {
   container: 'iCloud.ch.stefanhochuli.plan',
   // Die Apps laufen fest auf Development (docs/SPEC.md, Abschnitt 4).
   environment: 'development',
-  apiToken: '',
+  apiToken: '2a45adecb4a095246ad5361de569dad74c06651b2c55c69db068a0e0b6fe01d7',
 };
