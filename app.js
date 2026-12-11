@@ -5,6 +5,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = { get(k, d) { try { const v = localStorage.getItem('plan.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
              set(k, v) { try { localStorage.setItem('plan.' + k, JSON.stringify(v)); } catch { } } };
+const VERSION = '2026-12-11.3';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 const demo = new URLSearchParams(location.search).has('demo');
@@ -201,7 +202,7 @@ function draw() {
   cx.fillStyle = '#1F2A44'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
   if (sun) {
     cx.font = `600 ${Math.round(12 * Math.min(1.25, s))}px ${getComputedStyle(document.body).fontFamily}`;
-    const lines = wrap(sun.title, sr * 1.55, 2);
+    const lines = wrap(String(sun.title || ''), sr * 1.55, 2);
     const lh = 15 * Math.min(1.25, s);
     const sub = sunSub(sun);
     const top = c.y - ((lines.length - 1) * lh + (sub ? lh : 0)) / 2;
@@ -388,7 +389,7 @@ function updateSrList(items, sun) {
 }
 $('#planetList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const o = b.dataset.kind === 'appt' ? store.appts.find(a => a.uid === b.dataset.id) : store.findTask(b.dataset.id); if (o) openDetail(b.dataset.kind, o._name); });
 
-function loop() { draw(); requestAnimationFrame(loop); }
+function loop() { try { draw(); } catch (e) { report(e, 'Kreis'); } requestAnimationFrame(loop); }
 
 // ---------------------------------------------------------------------------------------------------
 // Eingabe mit Farbwahl
@@ -428,6 +429,9 @@ function metaText(t) {
   return out.join(' · ');
 }
 function rowHTML(t, k) {
+  try { return rowHTML1(t, k); } catch (e) { report(e, 'Zeile'); return `<div class="row" data-name="${esc(t._name)}"><span></span><div class="rtitle">${esc(t.title || '(ohne Titel)')}</div><span></span></div>`; }
+}
+function rowHTML1(t, k) {
   const bang = t.prio < 4 ? '<span class="bang">' + '!'.repeat(4 - t.prio) + '</span>' : '';
   const meta = metaText(t);
   const labels = t.labels && t.labels.length ? `<div class="labels">${t.labels.map(l => '@' + esc(l)).join(' ')}</div>` : '';
@@ -653,9 +657,24 @@ function renderGate() {
     `Bereiche: ${Object.entries(store.tasks.reduce((m, t) => { const k = String(t.areaRaw) + (t.done ? ' erledigt' : ''); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([k, n]) => k + ' ' + n).join(', ') || '–'}`,
     `Bytes-Felder: ${Object.entries(store.formats).map(([k, v]) => k + ' ' + Object.entries(v).map(([f, n]) => f + '×' + n).join('/')).join(', ') || '–'}`,
     `Schreiben von Labels/Schritten/Wiederholung: ${store.canWriteBytes() ? 'ja' : 'nein'}`,
+    `Version: ${VERSION}`,
+    ...errors.map(e => 'Fehler: ' + e),
   ].join('\n');
 }
-function render() { renderList(); renderGate(); if (ui.sel) renderDetail(false); }
+function render() {
+  try { renderList(); } catch (e) { report(e, 'Liste'); }
+  try { renderGate(); } catch (e) { report(e, 'Status'); }
+  try { if (ui.sel) renderDetail(false); } catch (e) { report(e, 'Details'); }
+}
+/** Fehler sichtbar machen (Status unten und «Technik»), statt die Ansicht leer zu lassen */
+const errors = [];
+function report(e, where) {
+  const msg = `${where}: ${e && e.message ? e.message : e}`;
+  if (errors.includes(msg)) return;
+  errors.push(msg); console.error(e);
+  const s = document.getElementById('status'); if (s) { s.textContent = 'Fehler – ' + msg; s.classList.add('error'); }
+}
+addEventListener('error', e => report(e.error || e.message, 'Skript'));
 store.on(render);
 setInterval(() => { if (ui.sel) { const o = store.objs.get(ui.sel.name); const w = document.querySelector('#detail .watchBox'); if (o && w && o.timerStart) w.innerHTML = watchHTML(o); } }, 1000);
 setInterval(() => { $('#today').textContent = Day.long(); }, 60000);
