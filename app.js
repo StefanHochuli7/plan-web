@@ -650,6 +650,7 @@ function renderGate() {
   $('#techBody').textContent = [
     `Umgebung: ${demo ? 'Testmodus' : (window.PLAN_CONFIG || {}).environment}`,
     `Aufgaben ${store.tasks.length}, Termine ${store.appts.length}, Zeiten ${store.entries.length}`,
+    `Bereiche: ${Object.entries(store.tasks.reduce((m, t) => { const k = String(t.areaRaw) + (t.done ? ' erledigt' : ''); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([k, n]) => k + ' ' + n).join(', ') || '–'}`,
     `Bytes-Felder: ${Object.entries(store.formats).map(([k, v]) => k + ' ' + Object.entries(v).map(([f, n]) => f + '×' + n).join('/')).join(', ') || '–'}`,
     `Schreiben von Labels/Schritten/Wiederholung: ${store.canWriteBytes() ? 'ja' : 'nein'}`,
   ].join('\n');
